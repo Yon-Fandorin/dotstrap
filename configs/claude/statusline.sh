@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code statusline — model · effort · context · rate limits · tokens
 #
-#   opus-5.5 1M ▁▃▅▆█ high │ ctx ━━━━ 12% │ 5h ━━━━ 1% 2h0m │ 7d ━━━━ 78% 2d8h │ ↑48.7k ↓3 $0.36
+#   opus-5.5 1M ↑ high │ ctx ━━━━ 12% │ 5h ━━━━ 1% 2h0m │ 7d ━━━━ 78% 2d8h │ ↑48.7k ↓3 $0.36
 #
 # Colors follow the Catppuccin Mocha palette (256-color approximations, so
 # they render the same without truecolor support).
@@ -35,7 +35,7 @@ B=$'\033[1m'
 TEXT=$'\033[38;5;189m'     # text
 SUB=$'\033[38;5;245m'      # overlay2 — labels
 DIM=$'\033[38;5;242m'      # overlay0 — secondary info
-TRACK=$'\033[38;5;238m'    # surface1 — empty bar / pips / separators
+TRACK=$'\033[38;5;238m'    # surface1 — empty bar / separators
 MAUVE=$'\033[38;5;183m'
 SKY=$'\033[38;5;117m'
 GREEN=$'\033[38;5;151m'
@@ -109,22 +109,16 @@ fi
 # Live session effort; absent when the model does not support effort.
 seg_effort=""
 if [ "$effort" != "-" ]; then
+  # Arrow rises with the level; color warms from gray to red.
   case "$effort" in
-    low)    pips=1; ecol="$SUB"    ;;
-    medium) pips=2; ecol="$TEXT"   ;;
-    high)   pips=3; ecol="$YELLOW" ;;
-    xhigh)  pips=4; ecol="$PEACH"  ;;
-    max)    pips=5; ecol="$RED"    ;;
-    *)      pips=0; ecol="$SUB"    ;;
+    low)    esym="↓"; ecol="$SUB"    ;;
+    medium) esym="→"; ecol="$TEXT"   ;;
+    high)   esym="↑"; ecol="$YELLOW" ;;
+    xhigh)  esym="⇑"; ecol="$PEACH"  ;;
+    max)    esym="⇈"; ecol="$RED"    ;;
+    *)      esym="·"; ecol="$SUB"    ;;
   esac
-  # Signal-strength bars: one rising step per level, unreached steps dimmed
-  steps=(▁ ▃ ▅ ▆ █)
-  dots="$ecol"
-  for (( i = 0; i < 5; i++ )); do
-    [ "$i" -eq "$pips" ] && dots+="$TRACK"
-    dots+="${steps[i]}"
-  done
-  seg_effort=" ${dots}${R} ${ecol}${effort}${R}"
+  seg_effort=" ${ecol}${esym} ${effort}${R}"
 fi
 
 # ── Context ──────────────────────────────────────────────────────────────
