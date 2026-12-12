@@ -2,7 +2,7 @@
 
 Mirrors configs/claude/statusline.sh:
 
-    gpt-6.2-sol ↑ high │ ctx ━━━━ 12% │ 5h ━━━━ 1% 2h0m │ 7d ━━━━ 78% 2d8h │ ↑48.7k ↓3 $0.36
+    gpt-6.2-sol ↑ high fast │ ctx ━━━━ 12% │ 5h ━━━━ 1% 2h0m │ 7d ━━━━ 78% 2d8h │ ↑48.7k ↓3 $0.36
 
 Speaks newline-delimited MCP over stdio. Codex reads the advertised resource
 about once a second and passes the thread snapshot in
@@ -183,6 +183,9 @@ def render(state):
     effort = effort_segment(model.get("reasoning_level"))
     if effort:
         head.append(effort)
+    tier = model.get("service_tier") or model.get("service_tier_display_name") or ""
+    if tier.lower() in ("priority", "fast"):
+        head.append(text("fast", SKY))
 
     segments = [row(head)]
     if context.get("used_percentage") is not None:
