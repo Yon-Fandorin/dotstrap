@@ -63,9 +63,57 @@ else
     log_success "Registered MCP server ${STATUSLINE_SERVER}"
 fi
 
-# The provider is picked once in the TUI (/statusline → Choose a status line
-# provider); Codex stores it as tui.status_line_provider in config.toml.
 codex features enable tui_extensions_statusline >/dev/null
 log_success "Custom status line feature enabled"
+
+# Select the provider the way /statusline → Choose a status line provider does:
+# Codex stores the choice as tui.status_line_provider in config.toml. A choice
+# that is already there, including Default status line, is left alone.
+select_statusline_provider() {
+    python3 - "$1" "$2" <<'PY'
+import os
+import re
+import sys
+import tempfile
+
+path, server = sys.argv[1:3]
+entry = f'status_line_provider = {{ server = "{server}", tool = "statusline" }}\n'
+
+try:
+    with open(path, encoding="utf-8") as f:
+        lines = f.read().splitlines(keepends=True)
+except FileNotFoundError:
+    lines = []
+
+body = [line.split("#", 1)[0] for line in lines]
+if any(re.search(r"\bstatus_line_provider\b", line) for line in body):
+    print("kept")
+    sys.exit(0)
+
+tui = next((i for i, line in enumerate(body) if line.strip() == "[tui]"), None)
+if tui is None:
+    if lines and not lines[-1].endswith("\n"):
+        lines[-1] += "\n"
+    lines += (["\n"] if lines else []) + ["[tui]\n", entry]
+else:
+    lines.insert(tui + 1, entry)
+
+directory = os.path.dirname(os.path.abspath(path))
+fd, tmp = tempfile.mkstemp(dir=directory, prefix=".config.toml.")
+with os.fdopen(fd, "w", encoding="utf-8") as f:
+    f.writelines(lines)
+if os.path.exists(path):
+    os.chmod(tmp, os.stat(path).st_mode & 0o7777)
+os.replace(tmp, path)
+print("selected")
+PY
+}
+
+if has_cmd python3; then
+    case "$(select_statusline_provider "${CODEX_HOME}/config.toml" "$STATUSLINE_SERVER")" in
+        selected) log_success "Selected ${STATUSLINE_SERVER} as the status line provider" ;;
+        kept)     log_success "Status line provider already chosen — left unchanged" ;;
+    esac
+fi
 
 log_success "Codex ready: $(codex --version)"

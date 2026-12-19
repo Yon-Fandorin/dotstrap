@@ -45,6 +45,7 @@ EFFORT_LEVELS = {
     "medium": ("→", TEXT),
     "high": ("↑", YELLOW),
     "xhigh": ("⇑", PEACH),
+    "ultra": ("⇈", PEACH),
     "max": ("⇈", RED),
 }
 
